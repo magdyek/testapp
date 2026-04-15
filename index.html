@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sh8af Load Buster</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Sh8af Load Buster</h1>
+                <p style="color: var(--text-dim);">Pressure testing for Sh8afChat API & WebSockets</p>
+            </div>
+            <div class="tabs">
+                <button type="button" class="tab-btn active" data-tab="httpTab">HTTP Stress</button>
+                <button type="button" class="tab-btn" data-tab="wsTab">WebSocket Siege</button>
+                <button type="button" class="tab-btn" data-tab="scenarioTab">Room Scenarios 🏆</button>
+            </div>
+            <div id="statusIndicator">
+                <span class="badge badge-success">System Online</span>
+                <button type="button" onclick="clearSavedSettings()" style="background: none; border: 1px solid rgba(255,255,255,0.1); color: var(--text-dim); font-size: 10px; cursor: pointer; border-radius: 4px; margin-left: 10px;">Reset UI</button>
+            </div>
+        </header>
+
+        <!-- HTTP TAB -->
+        <div id="httpTab" class="tab-content active">
+            <div class="dashboard-grid">
+                <aside class="card discovery-sidebar">
+                    <h2>Discovery Library</h2>
+                    <div class="search-box">
+                        <input type="text" id="endpointSearch" placeholder="Search endpoints...">
+                    </div>
+                    <div id="endpointList" class="endpoint-list"></div>
+                </aside>
+
+                <section class="card">
+                    <h2>Configure Attack</h2>
+                    <div class="form-group">
+                        <label>Target URL</label>
+                        <input type="text" id="targetUrl" value="">
+                    </div>
+                    <div class="form-group">
+                        <label>Method</label>
+                        <input type="text" id="method" value="POST">
+                    </div>
+                    <div class="form-group">
+                        <label>Headers (JSON)</label>
+                        <textarea id="headers" rows="8"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Body (JSON)</label>
+                        <textarea id="body" rows="4"></textarea>
+                    </div>
+
+                    <div class="sequencer-container">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+                            <input type="checkbox" id="seqEnabled" style="width: auto;">
+                            <label style="margin: 0;">Enable Sequential Variable</label>
+                        </div>
+                        <div id="seqSettings" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; display: none;">
+                            <div class="form-group">
+                                <label>Var Name</label>
+                                <input type="text" id="seqVar" value="id">
+                            </div>
+                            <div class="form-group">
+                                <label>Start</label>
+                                <input type="number" id="seqStart" value="1000">
+                            </div>
+                            <div class="form-group">
+                                <label>Step</label>
+                                <input type="number" id="seqStep" value="1">
+                            </div>
+                        </div>
+                        <p class="hint">Use <code>{{id}}</code> for sequence.</p>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label>Connections</label>
+                            <input type="number" id="connections" value="50">
+                        </div>
+                        <div class="form-group">
+                            <label>Duration (sec)</label>
+                            <input type="number" id="duration" value="10">
+                        </div>
+                    </div>
+                    <button type="button" class="btn-run" id="runBtn">Launch HTTP Test ⚡</button>
+                </section>
+
+                <main class="card report-card">
+                    <h2>Live Report</h2>
+                    <div id="noResults" style="text-align: center; padding: 4rem 0;">
+                        <p style="color: var(--text-dim);">Configure and launch to see metrics.</p>
+                    </div>
+                    <div id="resultsContent" class="results-display" style="display: none;">
+                        <div class="metrics-row">
+                            <div class="metric-card"><div class="metric-label">Req / Sec</div><div class="metric-value" id="resRequestsSec">-</div></div>
+                            <div class="metric-card"><div class="metric-label">Latency</div><div class="metric-value" id="resLatency">-</div></div>
+                            <div class="metric-card"><div class="metric-label">Success</div><div class="metric-value" id="resSuccess">-</div></div>
+                        </div>
+                        <div style="margin-top: 1rem;"><pre id="rawData" style="max-height: 300px; overflow: auto;"></pre></div>
+                    </div>
+                </main>
+            </div>
+        </div>
+
+        <!-- WS TAB -->
+        <div id="wsTab" class="tab-content">
+            <div class="dashboard-grid full-grid">
+                <aside class="card">
+                    <h2>Configure Siege</h2>
+                    <div class="form-group"><label>WS URL</label><input type="text" id="wsUrl" value=""></div>
+                    <div class="form-group"><label>Channels</label><textarea id="wsChannels" rows="6"></textarea></div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group"><label>Count</label><input type="number" id="wsCount" value="100"></div>
+                        <div class="form-group"><label>Duration</label><input type="number" id="wsDuration" value="60"></div>
+                    </div>
+                    <button type="button" class="btn-run" id="runWsBtn">Launch WS Siege 🌪️</button>
+                </aside>
+                <main class="card report-card">
+                    <h2>Live Siege Report</h2>
+                    <div class="metrics-row">
+                        <div class="metric-card"><div class="metric-label">Target</div><div class="metric-value" id="wsTargetVal">-</div></div>
+                        <div class="metric-card"><div class="metric-label">Status</div><div class="metric-value" id="wsStatus">Idle</div></div>
+                    </div>
+                </main>
+            </div>
+        </div>
+
+        <!-- SCENARIO TAB -->
+        <div id="scenarioTab" class="tab-content">
+            <div class="dashboard-grid full-grid">
+                <section class="card">
+                    <h2>Target Room Scenario (792)</h2>
+                    <div class="form-group"><label>Room ID</label><input type="text" id="targetRoomId" value="792"></div>
+                    <div class="form-group"><label>Auth Token</label><input type="text" id="targetAuthToken" value="36826|8cVbG3YidwexBnTojdWxaeSTGIUOkrnfXIGwbAFT4d10ecfd"></div>
+                    
+                    <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+                        <div style="background: rgba(255,255,255,0.05); padding: 1.2rem; border-radius: 1rem; border: 1px solid rgba(255,255,255,0.1);">
+                            <h4 style="margin-bottom: 0.5rem;">🔥 High-Capacity Entrance</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1rem;">Simulate 50+ users entering room 792 simultaneously.</p>
+                            <button type="button" class="btn-run" onclick="executeScenario('enter')">Launch Entrance Attack 🚪</button>
+                        </div>
+
+                        <div style="background: rgba(16, 185, 129, 0.1); padding: 1.2rem; border-radius: 1rem; border: 1px solid rgba(16, 185, 129, 0.2);">
+                            <h4 style="margin-bottom: 0.5rem; color: #10b981;">🚀 Ultra Mic Climb</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1rem;">Forcefully climb multiple users (IDs) to the stage.</p>
+                            <button type="button" class="btn-run" style="background: linear-gradient(to right, #10b981, #059669);" onclick="executeScenario('climb')">Launch Climb Siege 🚀</button>
+                        </div>
+                        
+                        <div style="background: rgba(239, 68, 68, 0.1); padding: 1.2rem; border-radius: 1rem; border: 1px solid rgba(239, 68, 68, 0.2);">
+                            <h4 style="margin-bottom: 0.5rem; color: #f87171;">🚫 Mic Stage Clearer</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1rem;">Forcefully remove users from the stage in room 792.</p>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button type="button" class="btn-run" style="flex: 1; background: #991b1b;" onclick="executeScenario('leave-mic')">Manual Prep</button>
+                                <button type="button" class="btn-run" style="flex: 2; background: linear-gradient(to right, #ef4444, #b91c1c);" onclick="runMicSweep()">🎯 Targeted Sweep</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <main class="card">
+                    <h2>Strategy Live Feed</h2>
+                    <p id="scenarioMsg" style="color: var(--text-dim); text-align: center; margin-top: 5rem;">Select an attack above to start the scenario.</p>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
